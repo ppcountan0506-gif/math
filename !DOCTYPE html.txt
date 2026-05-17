@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小數學出題小幫手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loader {
+            border: 4px solid #dcfce7;
+            border-top: 4px solid #22c55e;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col items-center py-10 px-4">
+
+    <!-- Header -->
+    <header class="w-full max-w-3xl mb-8 text-center">
+        <div class="inline-flex items-center justify-center p-4 bg-white rounded-full shadow-sm mb-4">
+            <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+        </div>
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-800 tracking-wide">國小數學出題小幫手</h1>
+        <p class="mt-2 text-gray-600">貼上課本或評量上的題目，AI 老師立刻幫你出類似的練習題與詳解！</p>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-3xl bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        
+        <!-- API Key Setup Section (New) -->
+        <div class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-xl">
+            <label for="apiKeyInput" class="block text-sm font-bold text-yellow-800 mb-2 flex items-center">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                設定 Gemini API 金鑰 (為保護安全，金鑰僅儲存於您的瀏覽器中)
+            </label>
+            <input type="password" id="apiKeyInput" class="w-full p-2 border border-yellow-300 rounded-lg focus:border-yellow-500 focus:ring-0 text-sm" placeholder="請輸入您的 API Key (AIzaSy...)">
+            <p class="text-xs text-yellow-600 mt-2">
+                還沒有金鑰嗎？ <a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline hover:text-yellow-800">點此前往 Google AI Studio 免費申請</a>
+            </p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="mb-6">
+            <label for="sourceProblem" class="block text-lg font-medium text-gray-700 mb-2 flex items-center">
+                <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                請輸入參考題目：
+            </label>
+            <textarea id="sourceProblem" rows="4" class="w-full p-4 border-2 border-gray-200 rounded-xl focus:border-green-400 focus:ring-0 resize-none transition-colors text-lg" placeholder="例如：小明去文具店買了3枝鉛筆，每枝15元，又買了一塊橡皮擦10元。他付給老闆100元，老闆要找他多少元？"></textarea>
+        </div>
+
+        <div class="flex justify-center mb-8">
+            <button id="generateBtn" onclick="generateProblems()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full shadow-md transition-transform transform hover:scale-105 flex items-center text-lg">
+                <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                幫我出題
+            </button>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden flex-col items-center justify-center py-10">
+            <div class="loader mb-4"></div>
+            <p class="text-green-600 font-medium">AI 老師正在認真出題與寫詳解中，請稍候...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="hidden bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded mb-6">
+            <p class="font-bold">發生錯誤</p>
+            <p id="errorMsg">無法生成題目，請稍後再試。</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden fade-in">
+            <div class="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-6">
+                <h3 class="text-blue-800 font-bold mb-1 flex items-center">
+                    <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    核心觀念分析
+                </h3>
+                <p id="coreConceptText" class="text-blue-700"></p>
+            </div>
+
+            <h2 class="text-2xl font-bold text-gray-800 border-b-2 border-green-200 pb-2 mb-6">為您生成的練習題：</h2>
+            
+            <div id="problemsContainer" class="space-y-6">
+                <!-- Problems will be injected here -->
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="mt-12 text-gray-400 text-sm">
+        Powered by AI • 專為台灣國小數學設計
+    </footer>
+
+    <script>
+        // Check for saved API Key on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('geminiApiKey');
+            if (savedKey) {
+                document.getElementById('apiKeyInput').value = savedKey;
+            }
+        });
+        
+        // Wait function for exponential backoff
+        const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Function to make API call with retry logic
+        async function fetchWithRetry(payload, apiKey, maxRetries = 5) {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const delays = [1000, 2000, 4000, 8000, 16000];
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    return data;
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error; // Throw on last retry
+                    await wait(delays[i]);
+                }
+            }
+        }
+
+        async function generateProblems() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            const inputField = document.getElementById('sourceProblem');
+            const sourceText = inputField.value.trim();
+            
+            if (!apiKey) {
+                alert('請先在上方輸入您的 Gemini API 金鑰！');
+                document.getElementById('apiKeyInput').focus();
+                return;
+            }
+
+            if (!sourceText) {
+                alert('請先輸入參考題目！');
+                inputField.focus();
+                return;
+            }
+
+            // Save API Key to local storage for convenience
+            localStorage.setItem('geminiApiKey', apiKey);
+
+            // UI State management
+            document.getElementById('generateBtn').disabled = true;
+            document.getElementById('generateBtn').classList.add('opacity-50', 'cursor-not-allowed');
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('errorState').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('loadingState').classList.add('flex');
+
+            // Construct System Instruction & Schema
+            const systemPrompt = `
+你是一位友善且專業的台灣國小數學老師。
+任務：根據使用者提供的「參考題目」，分析其數學概念，並生成 2 道適合國小學生的練習題（1題難度相似，1題稍微進階）。
+規則：
+1. 語氣要鼓勵、親切。
+2. 題目情境要貼近國小生生活（如：買零食、分文具、遊樂園）。
+3. 解析必須「一步一步來」，先列算式，再寫答案。
+4. 提供符合指定 JSON schema 的格式回傳。
+            `;
+
+            const payload = {
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ parts: [{ text: `參考題目：\n${sourceText}` }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            coreConcept: { type: "STRING", description: "用一句白話文解釋這題在考什麼概念（例如：二位數的乘法應用、生活中的找零問題）" },
+                            problems: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        difficultyLabel: { type: "STRING", description: "例如：🌟 基礎練習 或 ⭐⭐ 進階挑戰" },
+                                        question: { type: "STRING", description: "生成的題目內容" },
+                                        steps: {
+                                            type: "ARRAY",
+                                            items: { type: "STRING" },
+                                            description: "逐步解析，陣列中的每一項是一步的說明（例如：'步驟一：先算出總花費，15 × 3 = 45 元'）"
+                                        },
+                                        answer: { type: "STRING", description: "最終的答（例如：答：55元）" }
+                                    },
+                                    required: ["difficultyLabel", "question", "steps", "answer"]
+                                }
+                            }
+                        },
+                        required: ["coreConcept", "problems"]
+                    }
+                }
+            };
+
+            try {
+                const result = await fetchWithRetry(payload, apiKey);
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (!jsonText) throw new Error("API 未回傳有效內容");
+
+                const responseData = JSON.parse(jsonText);
+                renderResults(responseData);
+
+            } catch (error) {
+                console.error("Error generating problems:", error);
+                document.getElementById('errorMsg').textContent = "連線異常或解析失敗，請確認題目內容後再試一次。";
+                document.getElementById('errorState').classList.remove('hidden');
+            } finally {
+                // Restore UI State
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('loadingState').classList.remove('flex');
+                document.getElementById('generateBtn').disabled = false;
+                document.getElementById('generateBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function renderResults(data) {
+            // Set Concept
+            document.getElementById('coreConceptText').textContent = data.coreConcept;
+
+            // Clear previous problems
+            const container = document.getElementById('problemsContainer');
+            container.innerHTML = '';
+
+            // Render each problem
+            data.problems.forEach((prob, index) => {
+                const problemId = `prob-${index}`;
+                
+                // Build Steps HTML
+                const stepsHtml = prob.steps.map(step => `<li class="mb-2 text-gray-700">${step}</li>`).join('');
+
+                const cardHtml = `
+                    <div class="border-2 border-gray-100 rounded-2xl overflow-hidden hover:border-green-200 transition-colors bg-white">
+                        <div class="p-5 md:p-6">
+                            <div class="flex justify-between items-start mb-3">
+                                <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full">${prob.difficultyLabel}</span>
+                                <span class="text-gray-400 text-sm">第 ${index + 1} 題</span>
+                            </div>
+                            <p class="text-lg md:text-xl text-gray-800 font-medium mb-6 leading-relaxed">${prob.question}</p>
+                            
+                            <button onclick="toggleExplanation('${problemId}')" class="text-green-600 font-bold flex items-center hover:text-green-700 transition-colors focus:outline-none">
+                                <span>查看解析與答案</span>
+                                <svg id="${problemId}-icon" class="w-5 h-5 ml-1 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </div>
+                        
+                        <!-- Hidden Explanation Area -->
+                        <div id="${problemId}-content" class="hidden bg-gray-50 border-t border-gray-100 p-5 md:p-6">
+                            <h4 class="font-bold text-gray-800 mb-3 flex items-center">
+                                <svg class="w-5 h-5 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                                老師這樣解：
+                            </h4>
+                            <ul class="list-decimal list-inside mb-4 ml-1">
+                                ${stepsHtml}
+                            </ul>
+                            <div class="inline-block bg-red-50 border border-red-200 text-red-700 font-bold px-4 py-2 rounded-lg text-lg">
+                                ${prob.answer}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+
+            // Show results
+            document.getElementById('resultsSection').classList.remove('hidden');
+            
+            // Scroll to results
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Toggle function for the accordion
+        function toggleExplanation(id) {
+            const content = document.getElementById(`${id}-content`);
+            const icon = document.getElementById(`${id}-icon`);
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+    </script>
+</body>
+</html>
